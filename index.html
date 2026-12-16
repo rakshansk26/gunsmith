@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>gun smith</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #101820;
+    color: white;
+    font-family: Arial;
+    text-align: center;
+}
+
+h1 { color: #ffcc33; }
+
+#menu {
+    padding: 20px;
+}
+
+button, select {
+    padding: 12px;
+    margin: 8px;
+    border: none;
+    border-radius: 8px;
+    background: #ffcc33;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#game {
+    display: none;
+    margin: auto;
+    max-width: 700px;
+}
+
+canvas {
+    background: #6a9c59;
+    width: 100%;
+    border: 5px solid #444;
+    border-radius: 10px;
+}
+
+#info {
+    display: flex;
+    justify-content: space-around;
+    padding: 10px;
+}
+
+</style>
+</head>
+<body>
+
+<h1>⚔ MINI BATTLE ARENA</h1>
+
+<div id="menu">
+    <h2>Welcome to the Island</h2>
+    <p>Choose your equipment</p>
+
+    <select id="weapon">
+        <option>Standard</option>
+        <option>Rapid</option>
+        <option>Heavy</option>
+    </select>
+
+    <br>
+    <button onclick="startGame()">START GAME</button>
+
+    <p>Explore the small island and avoid the obstacles!</p>
+</div>
+
+<div id="game">
+
+    <div id="info">
+        <span>❤️ Health: <b id="health">100</b></span>
+        <span>⭐ Score: <b id="score">0</b></span>
+    </div>
+
+    <canvas id="canvas" width="700" height="450"></canvas>
+
+    <p>W A S D = Move | Arrow keys = Move</p>
+    <button onclick="location.reload()">Restart</button>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let player, bricks, enemies;
+let health = 100;
+let score = 0;
+let running = false;
+let keys = {};
+
+function startGame() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("game").style.display = "block";
+
+    player = { x: 350, y: 220, size: 20, speed: 3 };
+
+    bricks = [];
+
+    for (let i = 0; i < 35; i++) {
+        bricks.push({
+            x: Math.random() * 650,
+            y: Math.random() * 400,
+            w: 25 + Math.random() * 25,
+            h: 15 + Math.random() * 15
+        });
+    }
+
+    enemies = [
+        {x: 100, y: 100},
+        {x: 580, y: 100},
+        {x: 100, y: 350},
+        {x: 580, y: 350}
+    ];
+
+    running = true;
+    loop();
+}
+
+document.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
+});
+
+document.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
+});
+
+function drawIsland() {
+    ctx.fillStyle = "#75a85a";
+    ctx.fillRect(0, 0, 700, 450);
+
+    // Island border
+    ctx.strokeStyle = "#e6d39b";
+    ctx.lineWidth = 15;
+    ctx.strokeRect(5, 5, 690, 440);
+
+    // Broken bricks
+    bricks.forEach(b => {
+        ctx.fillStyle = "#995c42";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = "#56392e";
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+    });
+}
+
+function drawPlayer() {
+    ctx.fillStyle = "#247bdb";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "white";
+    ctx.fillRect(player.x - 4, player.y - 20, 8, 5);
+}
+
+function drawEnemies() {
+    enemies.forEach(enemy => {
+        ctx.fillStyle = "#d94343";
+        ctx.beginPath();
+        ctx.arc(enemy.x, enemy.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+function movePlayer() {
+    let oldX = player.x;
+    let oldY = player.y;
+
+    if (keys["w"] || keys["arrowup"]) player.y -= player.speed;
+    if (keys["s"] || keys["arrowdown"]) player.y += player.speed;
+    if (keys["a"] || keys["arrowleft"]) player.x -= player.speed;
+    if (keys["d"] || keys["arrowright"]) player.x += player.speed;
+
+    player.x = Math.max(20, Math.min(680, player.x));
+    player.y = Math.max(20, Math.min(430, player.y));
+
+    for (const b of bricks) {
+        if (
+            player.x + 10 > b.x &&
+            player.x - 10 < b.x + b.w &&
+            player.y + 10 > b.y &&
+            player.y - 10 < b.y + b.h
+        ) {
+            player.x = oldX;
+            player.y = oldY;
+            break;
+        }
+    }
+}
+
+function moveEnemies() {
+    enemies.forEach(e => {
+        let dx = player.x - e.x;
+        let dy = player.y - e.y;
+        let d = Math.hypot(dx, dy);
+
+        if (d > 25) {
+            e.x += dx / d * 0.6;
+            e.y += dy / d * 0.6;
+        }
+
+        if (d < 25) {
+            health -= 0.15;
+        }
+    });
+}
+
+function loop() {
+    if (!running) return;
+
+    movePlayer();
+    moveEnemies();
+
+    drawIsland();
+    drawEnemies();
+    drawPlayer();
+
+    document.getElementById("health").textContent =
+        Math.max(0, Math.floor(health));
+
+    document.getElementById("score").textContent = score;
+
+    if (health <= 0) {
+        running = false;
+        alert("Game Over! Your score: " + score);
+        return;
+    }
+
+    requestAnimationFrame(loop);
+}
+
+</script>
+</body>
+</html>
